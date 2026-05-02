@@ -20,6 +20,7 @@ import windsor.sevenzipbackup.config.ConfigParser.Config;
 import windsor.sevenzipbackup.config.PermissionHandler;
 import windsor.sevenzipbackup.constants.Permission;
 import windsor.sevenzipbackup.plugin.SevenZipBackup;
+import windsor.sevenzipbackup.util.FoliaUtil;
 
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -126,9 +127,17 @@ public class MessageUtil {
      * @return the calling MessageUtil's instance
      */
     public MessageUtil toPerm(Permission permission) {
-        for (Player player : Bukkit.getServer().getOnlinePlayers()) {
-            if (PermissionHandler.hasPerm(player, permission)) {
-                recipients.add(player);
+        if (FoliaUtil.isFolia()) {
+            for (Player player : Bukkit.getOnlinePlayers()) {
+                if (PermissionHandler.hasPerm(player, permission)) {
+                    recipients.add(player);
+                }
+            }
+        } else {
+            for (Player player : Bukkit.getServer().getOnlinePlayers()) {
+                if (PermissionHandler.hasPerm(player, permission)) {
+                    recipients.add(player);
+                }
             }
         }
         return this;
@@ -149,7 +158,13 @@ public class MessageUtil {
      * @return the calling MessageUtil's instance
      */
     public MessageUtil all() {
-        recipients.addAll(Bukkit.getOnlinePlayers());
+        if (FoliaUtil.isFolia()) {
+            // Folia: 使用 Bukkit.getOnlinePlayers()
+            recipients.addAll(Bukkit.getOnlinePlayers());
+        } else {
+            // Spigot/Paper: 标准方式
+            recipients.addAll(Bukkit.getServer().getOnlinePlayers());
+        }
         return this;
     }
 
@@ -193,7 +208,41 @@ public class MessageUtil {
      */
     @NotNull
     private static Component prefixMessage(Component message) {
-        return Component.text(translateMessageColors(getConfig().messages.prefix)).append(message);
+        String prefix = getConfig().messages.prefix;
+        Component prefixComponent;
+        
+        if (FoliaUtil.isFolia()) {
+            // Folia: 将传统颜色代码转换为 MiniMessage 格式（直接处理 & 符号）以消除LegacyFormattingDetected警告
+            String miniMessagePrefix = prefix
+                .replace("&0", "<black>")
+                .replace("&1", "<dark_blue>")
+                .replace("&2", "<dark_green>")
+                .replace("&3", "<dark_aqua>")
+                .replace("&4", "<dark_red>")
+                .replace("&5", "<dark_purple>")
+                .replace("&6", "<gold>")
+                .replace("&7", "<gray>")
+                .replace("&8", "<dark_gray>")
+                .replace("&9", "<blue>")
+                .replace("&a", "<green>")
+                .replace("&b", "<aqua>")
+                .replace("&c", "<red>")
+                .replace("&d", "<light_purple>")
+                .replace("&e", "<yellow>")
+                .replace("&f", "<white>")
+                .replace("&k", "<obf>")
+                .replace("&l", "<b>")
+                .replace("&m", "<st>")
+                .replace("&n", "<u>")
+                .replace("&o", "<i>")
+                .replace("&r", "<reset>");
+            prefixComponent = MiniMessage.miniMessage().deserialize(miniMessagePrefix);
+        } else {
+            // Spigot/Paper: 使用 LegacyComponentSerializer
+            prefixComponent = LegacyComponentSerializer.legacyAmpersand().deserialize(prefix);
+        }
+        
+        return prefixComponent.append(message);
     }
 
     /**

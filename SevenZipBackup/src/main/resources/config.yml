@@ -133,3 +133,7 @@ advanced:
   # UTC
   date-timezone: "+08:00"
   ftp-file-separator: "/"
+  # Thread pool shutdown timeout (seconds) when reloading config
+  # 配置重载时线程池关闭的超时时间（秒）
+  thread-pool-shutdown-timeout: 30
+

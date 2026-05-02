@@ -1,6 +1,7 @@
 plugins {
     id 'java'
     id 'com.gradleup.shadow' version '8.3.5'
+    id 'xyz.jpenilla.run-paper'version '3.0.2'
 }
 
 group = 'Windsor'
@@ -91,6 +92,14 @@ shadowJar {
     exclude 'META-INF/**'
     
     minimize()
+}
+
+tasks {
+    runPaper.folia.registerTask() {
+        minecraftVersion("1.21.11")
+        downloadPlugins {}
+        jvmArgs("-Xmx2G")
+    }
 }
 
 processResources {

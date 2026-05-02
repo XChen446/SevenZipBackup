@@ -9,6 +9,7 @@ import org.bukkit.entity.Player;
 
 import org.jetbrains.annotations.NotNull;
 import windsor.sevenzipbackup.constants.Permission;
+import windsor.sevenzipbackup.util.FoliaUtil;
 
 public final class PermissionHandler {
     
@@ -34,9 +35,20 @@ public final class PermissionHandler {
     @NotNull
     public static List<CommandSender> getPlayersWithPerm(Permission permission) {
         ArrayList<CommandSender> players = new ArrayList<>();
-        for (Player player : Bukkit.getServer().getOnlinePlayers()) {
-            if (player.hasPermission(permission.getPermission())) {
-                players.add(player);
+        
+        if (FoliaUtil.isFolia()) {
+            // Folia: 使用 Bukkit.getOnlinePlayers()（在 Folia 中仍然可用）
+            for (Player player : Bukkit.getOnlinePlayers()) {
+                if (player.hasPermission(permission.getPermission())) {
+                    players.add(player);
+                }
+            }
+        } else {
+            // Spigot/Paper: 标准方式
+            for (Player player : Bukkit.getServer().getOnlinePlayers()) {
+                if (player.hasPermission(permission.getPermission())) {
+                    players.add(player);
+                }
             }
         }
         return players;

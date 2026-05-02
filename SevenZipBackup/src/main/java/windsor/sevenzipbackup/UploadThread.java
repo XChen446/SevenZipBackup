@@ -33,6 +33,7 @@ import windsor.sevenzipbackup.util.Logger;
 import windsor.sevenzipbackup.util.MessageUtil;
 import windsor.sevenzipbackup.util.ServerUtil;
 import windsor.sevenzipbackup.util.Timer;
+import windsor.sevenzipbackup.plugin.SevenZipBackup;
 
 import java.io.File;
 import java.nio.charset.StandardCharsets;
@@ -202,7 +203,7 @@ public class UploadThread implements Runnable {
             return;
         }
 
-        Bukkit.getScheduler().runTask(ConfigParser.getPluginInstance(), () -> {
+        SevenZipBackup.platformScheduler.runTask(() -> {
             if (backupBossBar != null) {
                 backupBossBar.removeAll();
             }
@@ -237,7 +238,7 @@ public class UploadThread implements Runnable {
             return;
         }
 
-        Bukkit.getScheduler().runTask(ConfigParser.getPluginInstance(), () -> {
+        SevenZipBackup.platformScheduler.runTask(() -> {
             if (backupBossBar == null) return;
 
             int totalFiles = totalFilesToBackup.get();
@@ -280,7 +281,7 @@ public class UploadThread implements Runnable {
             return;
         }
 
-        Bukkit.getScheduler().runTask(ConfigParser.getPluginInstance(), () -> {
+        SevenZipBackup.platformScheduler.runTask(() -> {
             if (backupBossBar != null && player != null && player.isOnline()) {
                 backupBossBar.addPlayer(player);
             }
@@ -291,7 +292,7 @@ public class UploadThread implements Runnable {
      * 移除BossBar
      */
     private void removeBossBar() {
-        Bukkit.getScheduler().runTask(ConfigParser.getPluginInstance(), () -> {
+        SevenZipBackup.platformScheduler.runTask(() -> {
             if (backupBossBar != null) {
                 backupBossBar.removeAll();
                 backupBossBar = null;
@@ -344,7 +345,7 @@ public class UploadThread implements Runnable {
                 backupBossBar.removeAll();
                 backupBossBar = null;
             } else {
-                Bukkit.getScheduler().runTask(plugin, () -> {
+                SevenZipBackup.platformScheduler.runTask(() -> {
                     backupBossBar.removeAll();
                     backupBossBar = null;
                 });

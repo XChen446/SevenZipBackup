@@ -19,6 +19,7 @@ import windsor.sevenzipbackup.config.ConfigParser;
 import windsor.sevenzipbackup.config.ConfigParser.Config;
 import windsor.sevenzipbackup.config.configSections.BackupScheduling.BackupScheduleEntry;
 import windsor.sevenzipbackup.util.MessageUtil;
+import windsor.sevenzipbackup.util.PlatformScheduler;
 import windsor.sevenzipbackup.util.SchedulerUtil;
 
 import static windsor.sevenzipbackup.config.Localization.intl;
@@ -49,7 +50,7 @@ public class Scheduler {
      */
     public static void startBackupThread() {
         Config config = ConfigParser.getConfig();
-        BukkitScheduler taskScheduler = Bukkit.getServer().getScheduler();
+        PlatformScheduler scheduler = SevenZipBackup.platformScheduler;
         if (config.backupScheduling.enabled) {
             SchedulerUtil.cancelTasks(backupTasks);
             backupDatesList.clear();
@@ -70,12 +71,11 @@ public class Scheduler {
                     if (now.isAfter(startingOccurrence)) {
                         startingOccurrence = startingOccurrence.plusWeeks(1);
                     }
-                    backupTasks.add(taskScheduler.runTaskTimerAsynchronously(
-                        SevenZipBackup.getInstance(),
+                    backupTasks.add(scheduler.runTaskTimerAsynchronously(
                         new UploadThread(),
                         SchedulerUtil.sToTicks(ChronoUnit.SECONDS.between(now, startingOccurrence)),
                         SchedulerUtil.sToTicks(ChronoUnit.SECONDS.between(previousOccurrence, nextOccurrence))
-                    ).getTaskId());
+                    ));
                     backupDatesList.add(startingOccurrence);
                 }
                 ZonedDateTime scheduleMessageTime = ZonedDateTime.now(timezone)
@@ -99,26 +99,25 @@ public class Scheduler {
                     .send();
             }
             if (scheduleDriftTask != -1) {
-                Bukkit.getScheduler().cancelTask(scheduleDriftTask);
+                scheduler.cancelTask(scheduleDriftTask);
             }
             long driftInt = SchedulerUtil.sToTicks(SCHEDULE_DRIFT_CORRECTION_INTERVAL);
-            scheduleDriftTask = taskScheduler.runTaskTimer(SevenZipBackup.getInstance(), Scheduler::startBackupThread, driftInt, driftInt).getTaskId();
+            scheduleDriftTask = scheduler.runTaskTimer(Scheduler::startBackupThread, driftInt, driftInt);
         } else if (config.backupStorage.delay != -1) {
             SchedulerUtil.cancelTasks(backupTasks);
             if (scheduleDriftTask != -1) {
-                Bukkit.getScheduler().cancelTask(scheduleDriftTask);
+                scheduler.cancelTask(scheduleDriftTask);
             }
             MessageUtil.Builder()
                 .mmText(intl("backups-interval-scheduled"), "delay", String.valueOf(config.backupStorage.delay))
                 .toConsole(true)
                 .send();
             long interval = SchedulerUtil.sToTicks(config.backupStorage.delay * 60);
-            backupTasks.add(taskScheduler.runTaskTimerAsynchronously(
-                    SevenZipBackup.getInstance(),
+            backupTasks.add(scheduler.runTaskTimerAsynchronously(
                     new UploadThread(),
                     interval,
                     interval
-            ).getTaskId());
+            ));
             UploadThread.updateNextIntervalBackupTime();
         }
     }
@@ -127,8 +126,9 @@ public class Scheduler {
      * Stops the backup thread
      */
     public static void stopBackupThread() {
-        BukkitScheduler scheduler = Bukkit.getServer().getScheduler();
-        scheduler.cancelTasks(SevenZipBackup.getInstance());
+        if (SevenZipBackup.platformScheduler != null) {
+            SevenZipBackup.platformScheduler.cancelTasks();
+        }
     }
 
     /**

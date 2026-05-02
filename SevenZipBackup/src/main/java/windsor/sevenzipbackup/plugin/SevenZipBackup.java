@@ -2,6 +2,8 @@ package windsor.sevenzipbackup.plugin;
 
 import windsor.sevenzipbackup.UploadThread;
 import windsor.sevenzipbackup.util.FileUtil;
+import windsor.sevenzipbackup.util.FoliaUtil;
+import windsor.sevenzipbackup.util.PlatformScheduler;
 import net.kyori.adventure.platform.bukkit.BukkitAudiences;
 import okhttp3.OkHttpClient;
 import org.bukkit.command.CommandSender;
@@ -56,11 +58,27 @@ public class SevenZipBackup extends JavaPlugin {
     public static OkHttpClient httpClient;
 
     /**
+     * 跨平台调度器实例（自动适配 Folia/Spigot）
+     */
+    public static PlatformScheduler platformScheduler;
+
+    /**
      * What to do when plugin is enabled (init)
      */
     @Override
     public void onEnable() {
         plugin = this;
+        
+        // 禁用 Adventure 的 LegacyFormattingDetected 警告（因为配置文件使用传统颜色代码）
+        System.setProperty("net.kyori.adventure.text.warnWhenLegacyFormattingDetected", "false");
+        
+        // 检测是否为 Folia 服务器
+        boolean isFolia = FoliaUtil.isFolia();
+        getLogger().info("检测到服务器类型: " + FoliaUtil.getServerType());
+        if (isFolia) {
+            getLogger().info("Folia 模式已启用，将使用区域化线程调度");
+        }
+        
         httpClient = new OkHttpClient.Builder()
                 .connectTimeout(1, TimeUnit.MINUTES)
                 .writeTimeout(3, TimeUnit.MINUTES)
@@ -91,6 +109,10 @@ public class SevenZipBackup extends JavaPlugin {
         config = new ConfigParser(getConfig());
         ConfigParser.setPluginInstance(this); // 设置插件实例到ConfigParser
         config.reload(configPlayers);
+        
+        // 初始化跨平台调度器（必须在配置加载之后）
+        platformScheduler = new PlatformScheduler(this);
+        
         MessageUtil.Builder()
                 .to(configPlayers)
                 .mmText(intl("config-loaded"))
@@ -111,7 +133,10 @@ public class SevenZipBackup extends JavaPlugin {
      */
     @Override
     public void onDisable() {
-        Scheduler.stopBackupThread();
+        // 安全检查：如果插件未完全初始化，platformScheduler 可能为 null
+        if (platformScheduler != null) {
+            Scheduler.stopBackupThread();
+        }
         FileUtil.shutdown();
         UploadThread.cleanupBossBar(); // 清理BossBar
         MessageUtil.Builder().mmText(intl("plugin-stop")).send();
@@ -134,7 +159,20 @@ public class SevenZipBackup extends JavaPlugin {
      * Reloads config
      */
     public static void reloadLocalConfig() {
+        // 1. 停止备份线程（取消所有待执行任务）
         Scheduler.stopBackupThread();
+        
+        // 2. 优雅关闭旧线程池，等待任务完成
+        if (platformScheduler != null) {
+            // 从配置读取超时时间
+            int timeoutSeconds = ConfigParser.getConfig().advanced.threadPoolShutdownTimeout;
+            boolean success = platformScheduler.shutdownGracefully(timeoutSeconds);
+            if (!success) {
+                plugin.getLogger().warning("旧线程池未能完全关闭，可能存在资源泄漏");
+            }
+        }
+        
+        // 3. 重新加载配置文件
         List<CommandSender> players = PermissionHandler.getPlayersWithPerm(Permission.RELOAD_CONFIG);
         getInstance().reloadConfig();
         FileConfiguration configFile = getInstance().getConfig();
@@ -148,6 +186,10 @@ public class SevenZipBackup extends JavaPlugin {
             MessageUtil.Builder().mmText(intl("config-load-error")).send();
         }
 
+        // 4. 创建新的 PlatformScheduler（Folia 上需要新的线程池）
+        platformScheduler = new PlatformScheduler(plugin);
+        
+        // 5. 启动新的备份线程
         Scheduler.startBackupThread();
     }
 }

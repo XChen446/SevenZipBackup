@@ -119,7 +119,9 @@ public class Authenticator {
                 "link-url", verificationUri,
                 "link-code", userCode,
                 "provider", provider.getName());
-            taskId = plugin.getServer().getScheduler().scheduleSyncRepeatingTask(plugin, () -> {
+            
+            // 使用 PlatformScheduler 替代 Bukkit 调度器（Folia 兼容）
+            taskId = SevenZipBackup.platformScheduler.runTaskTimer(() -> {
                 try {
                     FormBody.Builder requestBody1 = new FormBody.Builder()
                         .add("device_code", deviceCode)
@@ -183,7 +185,7 @@ public class Authenticator {
 
     private static void cancelPollTask() {
         if (taskId != -1) {
-            Bukkit.getScheduler().cancelTask(taskId);
+            SevenZipBackup.platformScheduler.cancelTask(taskId);
             taskId = -1;
         }
     }
@@ -191,8 +193,22 @@ public class Authenticator {
     public static void linkSuccess(CommandSender initiator, @NotNull AuthenticationProvider provider, @NotNull Logger logger) {
         logger.log(intl("link-provider-complete"), "provider", provider.getName());
         enableBackupMethod(provider, logger);
-        SevenZipBackup.reloadLocalConfig();
+        
+        // 先取消轮询任务
+        cancelPollTask();
+        
+        // 保存配置文件
+        SevenZipBackup plugin = SevenZipBackup.getInstance();
+        plugin.saveConfig();
+        
+        // 发送备份列表信息
         BasicCommands.sendBriefBackupList(initiator);
+        
+        // 提示用户点击重载配置
+        MessageUtil.Builder()
+            .mmText(intl("link-provider-reload-hint"))
+            .to(initiator)
+            .send();
     }
 
     public static void saveRefreshToken(@NotNull AuthenticationProvider provider, String token) throws IOException {

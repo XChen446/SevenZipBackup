@@ -22,6 +22,7 @@ public class Advanced {
     public final Locale dateLanguage;
     public final ZoneId dateTimezone;
     public final String fileSeparator;
+    public final int threadPoolShutdownTimeout; // 线程池关闭超时时间（秒）
 
     public Advanced(
         boolean metricsEnabled,
@@ -30,7 +31,8 @@ public class Advanced {
         boolean debugEnabled,
         Locale dateLanguage,
         ZoneId dateTimezone,
-        String fileSeparator
+        String fileSeparator,
+        int threadPoolShutdownTimeout
         ) {
             
         this.metricsEnabled = metricsEnabled;
@@ -40,6 +42,7 @@ public class Advanced {
         this.dateLanguage = dateLanguage;
         this.dateTimezone = dateTimezone;
         this.fileSeparator = fileSeparator;
+        this.threadPoolShutdownTimeout = threadPoolShutdownTimeout;
     }
 
     @NotNull
@@ -59,6 +62,17 @@ public class Advanced {
             dateTimezone = ZoneOffset.of("Z");
         }
         String fileSeparator = config.getString("advanced.ftp-file-separator");
+        
+        // 读取线程池关闭超时时间，默认10秒，最小1秒，最大60秒
+        int threadPoolShutdownTimeout = config.getInt("advanced.thread-pool-shutdown-timeout", 10);
+        if (threadPoolShutdownTimeout < 1) {
+            logger.log("线程池关闭超时时间小于最小值1秒，使用默认值10秒");
+            threadPoolShutdownTimeout = 10;
+        } else if (threadPoolShutdownTimeout > 60) {
+            logger.log("线程池关闭超时时间超过最大值60秒，使用默认值10秒");
+            threadPoolShutdownTimeout = 10;
+        }
+        
         return new Advanced(
             metrics, 
             updateCheck, 
@@ -66,7 +80,8 @@ public class Advanced {
             debugEnabled,
             dateLanguage,
             dateTimezone, 
-            fileSeparator
+            fileSeparator,
+            threadPoolShutdownTimeout
         );
     }
 }
