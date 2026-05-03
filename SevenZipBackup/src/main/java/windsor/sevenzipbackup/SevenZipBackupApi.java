@@ -111,7 +111,9 @@ public class SevenZipBackupApi {
      * Behaves identically to running {@code /7zbackup backup}
      */
     public static void startBackup() {
-        new Thread(new UploadThread()).start();
+        Thread backupThread = new Thread(new UploadThread(), "SevenZipBackup-API-Backup");
+        backupThread.setDaemon(true);  // 设置为守护线程，避免阻塞服务器关闭
+        backupThread.start();
     }
 
     /**

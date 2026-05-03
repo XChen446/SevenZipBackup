@@ -7,6 +7,7 @@ import java.util.List;
 
 import org.bukkit.Bukkit;
 import org.jetbrains.annotations.NotNull;
+import windsor.sevenzipbackup.plugin.SevenZipBackup;
 
 public class SchedulerUtil {
     private static final int TICKS_PER_SECOND = 20;
@@ -18,8 +19,9 @@ public class SchedulerUtil {
      * @param taskList a List of the IDs of the tasks
      */
     public static void cancelTasks(@NotNull List<Integer> taskList) {
+        PlatformScheduler scheduler = SevenZipBackup.platformScheduler;
         for (int task : taskList) {
-            Bukkit.getScheduler().cancelTask(task);
+            scheduler.cancelTask(task);
         }
 
         taskList.clear();

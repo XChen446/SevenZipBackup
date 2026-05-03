@@ -5,6 +5,8 @@ import org.bukkit.World;
 import windsor.sevenzipbackup.config.ConfigParser;
 import windsor.sevenzipbackup.plugin.SevenZipBackup;
 
+import java.util.concurrent.CompletableFuture;
+
 public class ServerUtil {
     /**
      * Turns the server auto save on/off
@@ -16,12 +18,23 @@ public class ServerUtil {
         }
 
         try {
-            Bukkit.getScheduler().callSyncMethod(SevenZipBackup.getInstance(), () -> {
-                for (World world : Bukkit.getWorlds()) {
-                    world.setAutoSave(autoSave);
-                }
-                return Boolean.TRUE;
-            }).get();
+            PlatformScheduler scheduler = SevenZipBackup.platformScheduler;
+            
+            if (FoliaUtil.isFolia()) {
+                // Folia: 直接遍历世界（Folia 支持 Bukkit.getWorlds()）
+                CompletableFuture.runAsync(() -> {
+                    for (World world : Bukkit.getWorlds()) {
+                        world.setAutoSave(autoSave);
+                    }
+                });
+            } else {
+                // Spigot/Paper: 使用 PlatformScheduler 的同步任务
+                scheduler.runTask(() -> {
+                    for (World world : Bukkit.getWorlds()) {
+                        world.setAutoSave(autoSave);
+                    }
+                });
+            }
         } catch (Exception ignored) {
         
         }

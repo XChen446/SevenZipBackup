@@ -6,6 +6,7 @@ import windsor.sevenzipbackup.BackupProgressCallback;
 import windsor.sevenzipbackup.UploadThread.UploadLogger;
 import windsor.sevenzipbackup.config.ConfigParser;
 import windsor.sevenzipbackup.config.ConfigParser.Config;
+import windsor.sevenzipbackup.plugin.SevenZipBackup;
 
 import java.io.File;
 import java.io.FileInputStream;
@@ -334,10 +335,15 @@ public class FileUtil {
         if (compressionExecutor != null) {
             compressionExecutor.shutdown();
             try {
+                // 记录等待压缩任务完成的日志
+                SevenZipBackup.getInstance().getLogger().info(intl("plugin-shutdown-waiting-compression"));
                 if (!compressionExecutor.awaitTermination(60, TimeUnit.SECONDS)) {
+                    // 超时，强制中断
+                    SevenZipBackup.getInstance().getLogger().warning(intl("plugin-shutdown-force-shutdown"));
                     compressionExecutor.shutdownNow();
                 }
             } catch (InterruptedException e) {
+                SevenZipBackup.getInstance().getLogger().warning(intl("plugin-shutdown-force-shutdown"));
                 compressionExecutor.shutdownNow();
                 Thread.currentThread().interrupt();
             }
@@ -346,14 +352,22 @@ public class FileUtil {
         if (fileListExecutor != null) {
             fileListExecutor.shutdown();
             try {
+                // 记录等待文件扫描任务完成的日志
+                SevenZipBackup.getInstance().getLogger().info(intl("plugin-shutdown-waiting-filelist"));
                 if (!fileListExecutor.awaitTermination(30, TimeUnit.SECONDS)) {
+                    // 超时，强制中断
+                    SevenZipBackup.getInstance().getLogger().warning(intl("plugin-shutdown-force-shutdown"));
                     fileListExecutor.shutdownNow();
                 }
             } catch (InterruptedException e) {
+                SevenZipBackup.getInstance().getLogger().warning(intl("plugin-shutdown-force-shutdown"));
                 fileListExecutor.shutdownNow();
                 Thread.currentThread().interrupt();
             }
         }
+        
+        // 记录清理完成的日志
+        SevenZipBackup.getInstance().getLogger().info(intl("plugin-shutdown-complete"));
     }
 
     /**

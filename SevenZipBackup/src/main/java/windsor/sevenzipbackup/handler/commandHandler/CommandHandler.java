@@ -121,7 +121,10 @@ public class CommandHandler implements CommandExecutor {
                 }
                 MessageUtil.Builder().mmText(intl("backup-forced")).to(sender).send();
                 Runnable uploadThread = new UploadThread(sender);
-                new Thread(uploadThread).start();
+                // 启动上传线程（设置为守护线程，避免阻塞服务器关闭）
+                Thread uploadThreadObj = new Thread(uploadThread, "SevenZipBackup-Upload-Manual");
+                uploadThreadObj.setDaemon(true);
+                uploadThreadObj.start();
                 break;
             case "test":
                 if (!PermissionHandler.hasPerm(sender, Permission.BACKUP)) {
@@ -129,7 +132,9 @@ public class CommandHandler implements CommandExecutor {
                     break;
                 }
                 Runnable testThread = new TestThread(sender, args);
-                new Thread(testThread).start();
+                Thread testThreadObj = new Thread(testThread, "SevenZipBackup-Test");
+                testThreadObj.setDaemon(true);  // 设置为守护线程
+                testThreadObj.start();
                 break;
             case "update":
                 if (!PermissionHandler.hasPerm(sender, Permission.BACKUP)) {

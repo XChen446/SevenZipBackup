@@ -36,7 +36,8 @@ public class UpdateChecker {
         SevenZipBackup plugin = SevenZipBackup.getInstance();
         UpdateChecker checker = new UpdateChecker();
         if (ConfigParser.getConfig().advanced.updateCheckEnabled) {
-            plugin.getServer().getScheduler().runTaskTimerAsynchronously(plugin, () -> {
+            // 使用 PlatformScheduler 替代 Bukkit 调度器
+            SevenZipBackup.platformScheduler.runTaskTimerAsynchronously(() -> {
                 Logger logger = (input, placeholders) -> MessageUtil.Builder().mmText(input, placeholders).send();
                 try {
                     if (!hasSentStartMessage) {

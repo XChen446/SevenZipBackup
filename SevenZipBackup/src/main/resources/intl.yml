@@ -4,6 +4,10 @@
 # If not, feel free to contribute!
 
 plugin-stop: "关闭插件中！"
+plugin-shutdown-waiting-compression: "正在等待压缩任务完成（最多60秒）..."
+plugin-shutdown-waiting-filelist: "正在等待文件扫描任务完成（最多30秒）..."
+plugin-shutdown-force-shutdown: "任务超时，强制中断中..."
+plugin-shutdown-complete: "所有任务已清理，插件已停止"
 metrics-started: "Metrics 已启用"
 metrics-error: "Metrics 启动失败了"
 update-checker-started: "检查更新中..."

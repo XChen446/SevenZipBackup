@@ -1,6 +1,7 @@
 name: SevenZipBackup
 version: ${project.version}
 api-version: 1.13
+folia-supported: true
 description: Uploads backups to Google Drive/OneDrive or by (S)FTP
 main: windsor.sevenzipbackup.plugin.SevenZipBackup
 author: WindsorMacmillan
